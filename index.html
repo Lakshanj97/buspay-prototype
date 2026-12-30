@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BusPay prototype</title>
+<meta name="claude:search" content="A clickable prototype of a QR fare payment system for Sri Lankan private buses. It has three screens, one for the passenger, one for the conductor and one for the bus owner, in English and Sinhala. A person picks a destination, sees the exact fare, scans the bus QR code, pays and gets a receipt; the conductor sees the payment or logs cash; the owner sees the day's totals. Looks like a phone app on a pale blue page.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600;700&display=swap">
+<style>
+/* Layout idea: a phone-sized app column centred on a pale page, role tabs above, observer log below. */
+:root{--bg:#e9f0f4;--ink:#0e2a3a;--mute:#4d6573;--card:#ffffff;--line:#cfdce4;--accent:#0f766e;--accent-ink:#ffffff;--warn:#b45309;--warn-bg:#fdf1e1;--good:#166534;--good-bg:#e3f4e8;--stub:#c2352b;
+--font:"IBM Plex Sans","Noto Sans Sinhala",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a23;--ink:#e6f0f5;--mute:#9db4c1;--card:#12303f;--line:#24475a;--accent:#2dd4bf;--accent-ink:#06211f;--warn:#f4b266;--warn-bg:#3a2a14;--good:#7ee2a0;--good-bg:#14361f;--stub:#ff8a7f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1a23;--ink:#e6f0f5;--mute:#9db4c1;--card:#12303f;--line:#24475a;--accent:#2dd4bf;--accent-ink:#06211f;--warn:#f4b266;--warn-bg:#3a2a14;--good:#7ee2a0;--good-bg:#14361f;--stub:#ff8a7f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;min-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:430px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.brand{font-weight:700;font-size:18px;letter-spacing:.2px}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.role{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 6px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.role[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.screen{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:520px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:17px;margin:18px 0 8px}
+p{margin:0 0 10px}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+select,input[type=number]{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font:inherit;font-weight:700;font-size:19px;background:var(--accent);color:var(--accent-ink);cursor:pointer;margin-top:14px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:16px;padding:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.fare{display:flex;align-items:baseline;justify-content:space-between;background:var(--bg);border-radius:12px;padding:14px 16px;margin-top:14px}
+.fare b{font-size:34px;font-variant-numeric:tabular-nums}
+.note{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.good{background:var(--good-bg);color:var(--good)}
+.qr{width:190px;height:190px;margin:12px auto;border:2px dashed var(--mute);border-radius:12px;display:grid;place-items:center;background:var(--bg)}
+.qr svg{width:150px;height:150px}.qr.fancy svg{width:90px;height:90px}
+.ticket{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
+.ticket .head{background:var(--stub);color:#fff;padding:10px 14px;font-weight:700;display:flex;justify-content:space-between}
+.ticket .body{padding:12px 14px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.row:last-child{border-bottom:0}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:6px}
+.tag.d{background:var(--good-bg);color:var(--good)}
+.tag.c{background:var(--warn-bg);color:var(--warn)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--bg);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.bar{height:12px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.steps{display:flex;gap:6px;margin-bottom:12px}
+.steps span{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.steps span.on{background:var(--accent)}
+.lowdata .qr svg,.lowdata .fancy{display:none}
+.obs{margin-top:14px;font-size:13px}
+.obs summary{cursor:pointer;color:var(--mute)}
+.obs pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:220px;overflow:auto;font-size:12px}
+.foot{font-size:12px;color:var(--mute);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top">
+    <div class="brand">BusPay<small id="sub"></small></div>
+    <div class="tools">
+      <button class="pill" id="lang" aria-label="Language">සිං</button>
+      <button class="pill" id="low" aria-pressed="false"></button>
+    </div>
+  </div>
+  <div class="roles" role="tablist" id="roles"></div>
+  <main class="screen" id="screen" aria-live="polite"></main>
+  <p class="foot" id="foot"></p>
+  <details class="obs">
+    <summary id="obsT"></summary>
+    <pre id="log"></pre>
+    <button class="pill" id="copy"></button>
+    <button class="pill" id="reset"></button>
+  </details>
+</div>
+<script>
+var T={en:{
+sub:"Prototype for testing. No real money moves.",low:"Low-data mode",pass:"Passenger",cond:"Conductor",own:"Owner",
+route:"Route 138 (sample halts)",dest:"Destination",pn:"passenger(s)",from:"Boarding halt",to:"Where are you going?",pick:"Choose a halt",fare:"Exact fare",
+next:"See fare and pay",scan:"Scan the bus QR code",scanHint:"Point your phone at the QR code on the bus door.",scanBtn:"Scan now (simulated)",
+bus:"Bus",confirm:"Check and pay",pay:"Pay",paying:"Paying...",nochange:"No change needed",ok:"Payment successful",
+receipt:"Digital receipt",ticket:"Bus ticket",paid:"Paid",time:"Time",newt:"Start another journey",
+cashOpt:"No phone or no data? Pay cash to the conductor. It is logged the same way.",
+cDigital:"Digital payments",cNone:"No payments yet. A passenger payment will appear here at once.",cCash:"Cash payment",
+cPax:"Passengers",cAmt:"Amount received (Rs.)",cStage:"Fare stage",cLog:"Log cash",cLogged:"Cash logged",cNote:"Cash is valid for everyone, for example elderly passengers.",
+oTitle:"Today's summary",oDig:"Digital",oCash:"Cash logged",oPax:"Passengers",oTot:"Total collected",oTarget:"Daily target",oAuto:"Automatic transfer at 9.00 pm (simulated)",oTrips:"Payments",
+back:"Back",obs:"Observer log (for the test facilitator)",copy:"Copy log",reset:"Reset all data",copied:"Copied",
+stage:"stage",fx:"Sample fares, not official rates.",pend:"Choose both halts to see the fare.",same:"Choose a different halt.",on:"ON",off:"OFF",lowNote:"Low-data mode is ON: the QR picture is hidden to save data. Payment still works the same way.",payFrom:"Pay from",payFromV:"BusPay wallet (sample)",payFromN:"In the real version you will link a card or mobile wallet once. Nothing is charged in this test."},
+si:{
+sub:"පරීක්ෂණ මූලාකෘතියකි. සැබෑ මුදල් ගෙවීමක් නැත.",low:"අඩු දත්ත ක්‍රමය",pass:"මගියා",cond:"කොන්දොස්තර",own:"හිමිකරු",
+route:"මාර්ගය 138 (නියැදි නැවතුම්)",dest:"ගමනාන්තය",pn:"මගී",from:"නගින නැවතුම",to:"ඔබ යන්නේ කොහේටද?",pick:"නැවතුමක් තෝරන්න",fare:"නිවැරදි ගාස්තුව",
+next:"ගාස්තුව බලා ගෙවන්න",scan:"බස් එකේ QR කේතය ස්කෑන් කරන්න",scanHint:"බස් එකේ දොරේ ඇති QR කේතයට දුරකථනය යොමු කරන්න.",scanBtn:"දැන් ස්කෑන් කරන්න (අනුකරණය)",
+bus:"බස් රථය",confirm:"පරීක්ෂා කර ගෙවන්න",pay:"ගෙවන්න",paying:"ගෙවමින්...",nochange:"ඉතිරි මුදල් අවශ්‍ය නැත",ok:"ගෙවීම සාර්ථකයි",
+receipt:"ඩිජිටල් රිසිට්පත",ticket:"බස් ටිකට්පත",paid:"ගෙවා ඇත",time:"වේලාව",newt:"තවත් ගමනක් ආරම්භ කරන්න",
+cashOpt:"දුරකථනය හෝ දත්ත නැද්ද? කොන්දොස්තරට මුදලින් ගෙවන්න. එයත් එලෙසම සටහන් වේ.",
+cDigital:"ඩිජිටල් ගෙවීම්",cNone:"තවම ගෙවීම් නැත. මගියෙකු ගෙවූ විගස මෙහි පෙනේ.",cCash:"මුදල් ගෙවීම",
+cPax:"මගීන් ගණන",cAmt:"ලැබුණු මුදල (රු.)",cStage:"ගාස්තු අවස්ථාව",cLog:"මුදල් සටහන් කරන්න",cLogged:"මුදල් සටහන් කළා",cNote:"වයස්ගත මගීන් ඇතුළු සැමට මුදලින් ගෙවිය හැක.",
+oTitle:"අද දවසේ සාරාංශය",oDig:"ඩිජිටල්",oCash:"සටහන් කළ මුදල්",oPax:"මගීන්",oTot:"මුළු එකතුව",oTarget:"දෛනික ඉලක්කය",oAuto:"රාත්‍රී 9.00ට ස්වයංක්‍රීය මාරුව (අනුකරණය)",oTrips:"ගෙවීම්",
+back:"ආපසු",obs:"නිරීක්ෂක සටහන (පරීක්ෂණ පහසුකාරකට)",copy:"සටහන පිටපත් කරන්න",reset:"සියලු දත්ත මකන්න",copied:"පිටපත් කළා",
+stage:"අවස්ථාව",fx:"නියැදි ගාස්තු පමණි, නිල ගාස්තු නොවේ.",pend:"ගාස්තුව බැලීමට නැවතුම් දෙකම තෝරන්න.",same:"වෙනස් නැවතුමක් තෝරන්න.",on:"ක්‍රියාත්මකයි",off:"නැත",lowNote:"අඩු දත්ත ක්‍රමය ක්‍රියාත්මකයි: දත්ත ඉතිරි කිරීමට QR රූපය සඟවා ඇත. ගෙවීම සාමාන්‍ය පරිදිම ක්‍රියා කරයි.",payFrom:"ගෙවන්නේ",payFromV:"BusPay පසුම්බිය (නියැදි)",payFromN:"සැබෑ අනුවාදයේදී කාඩ්පතක් හෝ ජංගම පසුම්බියක් එක් වරක් සම්බන්ධ කරන්න. මෙම පරීක්ෂණයේදී කිසිවක් අය නොකෙරේ."}};
+var HALTS=["Pettah","Maradana","Borella","Narahenpita","Nugegoda","Maharagama","Homagama"];
+var HSI={"Pettah":"පිටකොටුව","Maradana":"මරදාන","Borella":"බොරැල්ල","Narahenpita":"නාරාහේන්පිට","Nugegoda":"නුගේගොඩ","Maharagama":"මහරගම","Homagama":"හෝමාගම"};
+var BUS="NB-1234", TARGET=18000;
+var S={lang:"en",low:false,role:"pass",step:1,from:"Nugegoda",to:"",pays:[],cash:[],last:null,log:[],t0:Date.now()};
+try{var saved=JSON.parse(sessionStorage.getItem("buspay"));if(saved)S=Object.assign(S,saved)}catch(e){}
+function t(k){return T[S.lang][k]}
+function hn(h){return S.lang==="si"?HSI[h]:h}
+function fare(a,b){var n=Math.abs(HALTS.indexOf(a)-HALTS.indexOf(b));return n?30+(n-1)*8:0}
+function save(){try{sessionStorage.setItem("buspay",JSON.stringify(S))}catch(e){}}
+function ev(x){S.log.push(((Date.now()-S.t0)/1000).toFixed(1)+"s  "+x);save();document.getElementById("log").textContent=S.log.join("\n")}
+function qrSvg(seed){var s="",n=21,r=7;for(var y=0;y<n;y++)for(var x=0;x<n;x++){var f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);var on=f?((x%6==0||y%6==0||x==14||x==20||y==14||y==20||(x%6>=2&&x%6<=4&&y%6>=2&&y%6<=4))&&true):(((x*7+y*13+seed)%5<2));if(on)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}return '<svg viewBox="0 0 21 21" fill="currentColor" aria-label="QR code">'+s+'</svg>'}
+function money(n){return "Rs. "+n.toLocaleString("en-US")}
+function opts(sel,skip){return '<option value="">'+t("pick")+'</option>'+HALTS.map(function(h){return '<option value="'+h+'"'+(h===sel?' selected':'')+(h===skip?' disabled':'')+'>'+hn(h)+'</option>'}).join("")}
+function steps(n){return '<div class="steps" aria-hidden="true">'+[1,2,3,4].map(function(i){return '<span class="'+(i<=n?'on':'')+'"></span>'}).join("")+'</div>'}
+function now(){var d=new Date();return d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}
+function render(){
+  document.documentElement.lang=S.lang==="si"?"si":"en";
+  document.getElementById("sub").textContent=t("sub");
+  var l=document.getElementById("low");l.textContent=t("low")+": "+(S.low?t("on"):t("off"));l.setAttribute("aria-pressed",S.low);
+  document.getElementById("lang").textContent=S.lang==="en"?"සිං":"EN";
+  document.getElementById("app").classList.toggle("lowdata",S.low);
+  document.getElementById("roles").innerHTML=[["pass","pass"],["cond","cond"],["own","own"]].map(function(r){return '<button class="role" role="tab" data-role="'+r[0]+'" aria-selected="'+(S.role===r[0])+'">'+t(r[1])+'</button>'}).join("");
+  document.getElementById("obsT").textContent=t("obs");document.getElementById("copy").textContent=t("copy");document.getElementById("reset").textContent=t("reset");
+  document.getElementById("foot").textContent=t("fx");
+  document.getElementById("log").textContent=S.log.join("\n");
+  var el=document.getElementById("screen");
+  el.innerHTML=S.role==="pass"?passenger():S.role==="cond"?conductor():owner();
+  bind();save();
+}
+function lowNote(){return S.low?'<div class="note good" id="lownote">'+t("lowNote")+'</div>':""}
+function passenger(){
+  var f=S.to&&S.to!==S.from?fare(S.from,S.to):0;
+  if(S.step===1){
+    return steps(1)+'<h1>'+t("route")+'</h1>'+lowNote()+
+    '<label for="from">'+t("from")+'</label><select id="from">'+opts(S.from,S.to)+'</select>'+
+    '<label for="to">'+t("to")+'</label><select id="to">'+opts(S.to,S.from)+'</select>'+
+    '<div class="fare"><span>'+t("fare")+'</span><b id="fv">'+(f?money(f):"-")+'</b></div>'+
+    '<div class="note '+(f?'good':'warn')+'" id="fh">'+(f?t("nochange"):(S.to&&S.to===S.from?t("same"):t("pend")))+'</div>'+
+    '<button class="btn" id="go1"'+(f?'':' disabled')+'>'+t("next")+'</button>'+
+    '<div class="note warn">'+t("cashOpt")+'</div>';
+  }
+  if(S.step===2){
+    return steps(2)+'<h1>'+t("scan")+'</h1><p class="mute">'+t("scanHint")+'</p>'+lowNote()+
+    '<div class="qr">'+qrSvg(7)+'</div><p class="mute" style="text-align:center">'+t("bus")+' '+BUS+'</p>'+
+    '<button class="btn" id="go2">'+t("scanBtn")+'</button><button class="btn alt" id="b1">'+t("back")+'</button>';
+  }
+  if(S.step===3){
+    return steps(3)+'<h1>'+t("confirm")+'</h1>'+
+    '<div class="ticket"><div class="head"><span>'+t("bus")+' '+BUS+'</span><span>138</span></div><div class="body">'+
+    '<div class="row"><span>'+t("from")+'</span><b>'+hn(S.from)+'</b></div><div class="row"><span>'+t("dest")+'</span><b>'+hn(S.to)+'</b></div>'+
+    '<div class="row"><span>'+t("fare")+'</span><b>'+money(f)+'</b></div><div class="row"><span>'+t("payFrom")+'</span><b>'+t("payFromV")+'</b></div></div></div>'+
+    '<p class="mute">'+t("payFromN")+'</p><div class="note good">'+t("nochange")+'</div>'+
+    '<button class="btn" id="go3">'+t("pay")+' '+money(f)+'</button><button class="btn alt" id="b2">'+t("back")+'</button>';
+  }
+  var p=S.last;
+  return steps(4)+'<div class="note good" style="margin-top:0;font-weight:700;font-size:17px">'+t("ok")+'</div>'+lowNote()+
+  '<h2>'+t("receipt")+'</h2><div class="ticket"><div class="head"><span>'+t("ticket")+'</span><span>'+t("paid")+'</span></div><div class="body">'+
+  '<div class="row"><span>'+t("bus")+'</span><b>'+BUS+'</b></div><div class="row"><span>'+t("from")+'</span><b>'+hn(p.from)+'</b></div><div class="row"><span>'+t("dest")+'</span><b>'+hn(p.to)+'</b></div>'+
+  '<div class="row"><span>'+t("fare")+'</span><b>'+money(p.amt)+'</b></div><div class="row"><span>'+t("time")+'</span><b>'+p.time+'</b></div>'+
+  '<div class="qr fancy" style="width:110px;height:110px;margin-bottom:0">'+qrSvg(p.id)+'</div></div></div>'+
+  '<button class="btn" id="go4">'+t("newt")+'</button>';
+}
+function conductor(){
+  var cash=S.cash;
+  var h='<h1>'+t("cond")+'</h1><p class="mute">'+t("bus")+' '+BUS+' / 138</p><h2>'+t("cDigital")+'</h2>';
+  if(!S.pays.length)h+='<div class="note warn">'+t("cNone")+'</div>';
+  else h+='<ul class="list">'+S.pays.slice().reverse().slice(0,5).map(function(p){return '<li><span>'+hn(p.from)+' &rarr; '+hn(p.to)+'<span class="tag d">'+t("paid")+'</span></span><b>'+money(p.amt)+'</b></li>'}).join("")+'</ul>';
+  h+='<h2>'+t("cCash")+'</h2>'+
+  '<label for="cpax">'+t("cPax")+'</label><input type="number" id="cpax" min="1" max="20" value="1" inputmode="numeric">'+
+  '<label for="camt">'+t("cAmt")+'</label><input type="number" id="camt" min="1" value="38" inputmode="numeric">'+
+  '<button class="btn" id="clog">'+t("cLog")+'</button><p class="mute" style="margin-top:8px">'+t("cNote")+'</p>';
+  if(cash.length)h+='<ul class="list">'+cash.slice().reverse().slice(0,3).map(function(c){return '<li><span>'+c.pax+' '+t("pn")+'<span class="tag c">'+t("cLogged")+'</span></span><b>'+money(c.amt)+'</b></li>'}).join("")+'</ul>';
+  return h;
+}
+function owner(){
+  var dg=S.pays.reduce(function(a,p){return a+p.amt},0), cs=S.cash.reduce(function(a,c){return a+c.amt},0), px=S.pays.length+S.cash.reduce(function(a,c){return a+c.pax},0);
+  var tot=dg+cs, pct=Math.min(100,Math.round(tot/TARGET*100));
+  var h='<h1>'+t("oTitle")+'</h1><p class="mute">'+t("bus")+' '+BUS+' / 138</p>'+
+  '<div class="stats"><div class="stat"><span class="mute">'+t("oDig")+'</span><b>'+money(dg)+'</b></div><div class="stat"><span class="mute">'+t("oCash")+'</span><b>'+money(cs)+'</b></div>'+
+  '<div class="stat"><span class="mute">'+t("oPax")+'</span><b>'+px+'</b></div><div class="stat"><span class="mute">'+t("oTot")+'</span><b>'+money(tot)+'</b></div></div>'+
+  '<h2>'+t("oTarget")+': '+money(TARGET)+'</h2><div class="bar" role="img" aria-label="'+pct+'%"><i style="width:'+pct+'%"></i></div><p class="mute" style="margin-top:6px">'+pct+'%</p>'+
+  '<div class="note good">'+t("oAuto")+'</div><h2>'+t("oTrips")+'</h2>';
+  var all=S.pays.map(function(p){return {a:p.amt,l:hn(p.from)+' &rarr; '+hn(p.to),d:1,t:p.time}}).concat(S.cash.map(function(c){return {a:c.amt,l:c.pax+' '+t("pn"),d:0,t:c.time}}));
+  h+=all.length?'<ul class="list">'+all.slice(-6).reverse().map(function(x){return '<li><span>'+x.l+'<span class="tag '+(x.d?'d':'c')+'">'+(x.d?t("oDig"):t("oCash"))+'</span></span><b>'+money(x.a)+'</b></li>'}).join("")+'</ul>':'<div class="note warn">'+t("cNone")+'</div>';
+  return h;
+}
+function bind(){
+  var q=function(i){return document.getElementById(i)};
+  Array.prototype.forEach.call(document.querySelectorAll(".role"),function(b){b.onclick=function(){S.role=b.dataset.role;ev("Opened "+S.role+" screen");render()}});
+  if(q("from")){q("from").onchange=function(){S.from=this.value;render()};q("to").onchange=function(){S.to=this.value;ev("Chose destination "+S.to+", fare shown");render()}}
+  if(q("go1"))q("go1").onclick=function(){S.step=2;ev("Tapped: see fare and pay");render()};
+  if(q("b1"))q("b1").onclick=function(){S.step=1;render()};
+  if(q("go2"))q("go2").onclick=function(){S.step=3;ev("Scanned bus QR");render()};
+  if(q("b2"))q("b2").onclick=function(){S.step=2;render()};
+  if(q("go3"))q("go3").onclick=function(){var b=q("go3");b.textContent=t("paying");b.disabled=true;setTimeout(function(){var a=fare(S.from,S.to);var p={from:S.from,to:S.to,amt:a,time:now(),id:S.pays.length+3};S.pays.push(p);S.last=p;S.step=4;ev("Payment completed Rs."+a);render()},900)};
+  if(q("go4"))q("go4").onclick=function(){S.step=1;S.to="";ev("Started another journey");render()};
+  if(q("clog"))q("clog").onclick=function(){var a=parseInt(q("camt").value,10)||0,x=parseInt(q("cpax").value,10)||1;if(a>0){S.cash.push({amt:a,pax:x,time:now()});ev("Cash logged Rs."+a+" for "+x);render()}};
+}
+document.getElementById("lang").onclick=function(){S.lang=S.lang==="en"?"si":"en";ev("Language "+S.lang);render()};
+document.getElementById("low").onclick=function(){S.low=!S.low;ev("Low-data mode "+S.low);render()};
+document.getElementById("copy").onclick=function(){var b=this;try{navigator.clipboard.writeText(S.log.join("\n")).then(function(){b.textContent=t("copied")},function(){b.textContent="Select the log text and copy"})}catch(e){b.textContent="Select the log text and copy"}};
+document.getElementById("reset").onclick=function(){S.pays=[];S.cash=[];S.last=null;S.log=[];S.step=1;S.to="";S.role="pass";S.lang="en";S.low=false;S.t0=Date.now();render()};
+render();
+</script>
+</body>
+</html>
